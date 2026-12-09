@@ -1,0 +1,163 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Realm {
+  id            String      @id @default(cuid())
+  slug          String      @unique
+  nameTh        String
+  nameZh        String
+  description   String
+  setBonusName  String
+  setBonusDesc  String
+  setBonusStats Json
+  color         String      @default("#962D2D")
+  imageUrl      String      @default("/assets/env/floor_slate.png")
+  characters    Character[]
+  equipments    Equipment[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model Character {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  nameTh      String
+  title       String
+  altName     String   @default("")
+  realmSlug   String
+  realm       Realm    @relation(fields: [realmSlug], references: [slug])
+  canonStatus String   @default("CANON") // CANON | PROPOSED | UNRESOLVED
+  maxHp       Int
+  maxSp       Int
+  speed       Float
+  atk         Int
+  crit        Float
+  range       Float
+  isRanged    Boolean  @default(false)
+  accentColor String   @default("#962D2D")
+  portraitUrl String
+  spriteUrl   String
+  loreSummary String
+  canonNotes  String   @default("")
+  skills      Skill[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Skill {
+  id          String    @id @default(cuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  keyBind     String    // Q | E | R | PASSIVE
+  nameTh      String
+  spCost      Int       @default(0)
+  cooldown    Float     @default(0)
+  element     String    @default("ปราณ")
+  description String
+  vfxUrl      String    @default("")
+  canonStatus String    @default("PROPOSED")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([characterId, keyBind])
+}
+
+model Equipment {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  nameTh      String
+  slot        String   // weapon | armor | boots | relic
+  rarity      String   @default("วิญญาณ")
+  realmSlug   String
+  realm       Realm    @relation(fields: [realmSlug], references: [slug])
+  color       String   @default("#962D2D")
+  atk         Int      @default(0)
+  maxHp       Int      @default(0)
+  maxSp       Int      @default(0)
+  crit        Float    @default(0)
+  dmgRed      Float    @default(0)
+  cost        Int      @default(0)
+  description String
+  iconUrl     String
+  canonStatus String   @default("PROPOSED")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model HeavenlyRule {
+  id          String   @id @default(cuid())
+  code        String   @unique // C-001 .. C-022
+  title       String
+  category    String   @default("CANON")
+  status      String   @default("PRESERVED") // PRESERVED | APPROVED | PROPOSED | UNRESOLVED
+  progressPct Int      @default(100)
+  description String
+  evidenceRef String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model StoryChapter {
+  id            String   @id @default(cuid())
+  chapterNumber Int      @unique
+  title         String
+  subtitle      String   @default("")
+  contentMd     String
+  canonStatus   String   @default("CANON")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model SyncLog {
+  id            String   @id @default(cuid())
+  targetProject String
+  exportedAt    DateTime @default(now())
+  summary       String
+  diffSnapshot  String
+}
+
+model ConceptSheet {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  title         String
+  category      String   @default("character") // character | monster | boss | world
+  characterSlug String   @default("")
+  imageUrl      String
+  description   String   @default("")
+  canonStatus   String   @default("PROPOSED")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Monster {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  nameTh      String
+  title       String   @default("")
+  tier        String   @default("mob") // mob | miniboss | boss
+  realmSlug   String   @default("demon")
+  maxHp       Int      @default(100)
+  atk         Int      @default(15)
+  description String   @default("")
+  spriteUrl   String
+  sheetUrl    String   @default("")
+  canonStatus String   @default("PROPOSED")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AiAuditLog {
+  id        String   @id @default(cuid())
+  actor     String
+  scope     String
+  action    String
+  target    String   @default("")
+  status    String   @default("allowed") // allowed | denied
+  createdAt DateTime @default(now())
+}
